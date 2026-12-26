@@ -86,7 +86,7 @@ For a goal like "3 days a week", return (longest, current) counted in weeks that
 
 ### Level 5: The messy log
 
-`clean_log(lines, goals, today)`  
+`clean_log(lines, goals, today)`
 `report(lines, goals, today)`
 
 People type check ins by hand, so the real log is messy. clean_log returns (checkins, bad_lines). report uses it, with your other levels, to return one row per resolution.
