@@ -1,17 +1,15 @@
 # New Year's Resolution Tracker
-# Write your program in this file. It's the one you turn in.
-# Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
-#
 # Plan: collect unique dates, count runs by day or week, then clean
 # typed entries before building the report. Keep repeats until after undo.
 
 from datetime import date, timedelta
 
-from data import CHECKINS, GOALS, RAW_LOG, TODAY
+from data import GOALS, RAW_LOG, TODAY
 
 
 # -------- Level 1 --------
 def checked_days(checkins, resolution):
+    # A set counts a calendar day just once, even with multiple check-ins.
     days = set()
     for stamp, name in checkins:
         if name == resolution:
@@ -73,6 +71,7 @@ def freeze_streaks(checkins, resolution, today):
 
 # -------- Level 4 --------
 def monday(day):
+    # weekday() is 0 on Monday and 6 on Sunday.
     return day - timedelta(days=day.weekday())
 
 
@@ -119,15 +118,21 @@ def parse_date(stamp):
 
 def clean_log(lines, goals, today):
     today = date.fromisoformat(today)
+    # Match typed names without losing the spelling used in the goals.
+    names = {name.lower(): name for name in goals}
     checkins = []
     bad_lines = []
     for number, line in enumerate(lines, start=1):
+        if not isinstance(line, str):
+            bad_lines.append(number)
+            continue
         parts = line.lower().split(",")
         if len(parts) != 2:
             bad_lines.append(number)
             continue
-        stamp, name = parts[0].strip(), parts[1].strip()
-        if name not in goals:
+        stamp = parts[0].strip()
+        name = names.get(parts[1].strip())
+        if name is None:
             bad_lines.append(number)
             continue
 
@@ -138,6 +143,7 @@ def clean_log(lines, goals, today):
                     checkins.pop(index)
                     break
             else:
+                # The loop finished without finding a matching check-in.
                 bad_lines.append(number)
             continue
 
@@ -166,10 +172,12 @@ def report(lines, goals, today):
             unit = "weeks"
         rows.append((name, days, longest, current, unit))
 
+    # Negate the day count to put larger totals first. Ties go by name.
     rows.sort(key=lambda row: (-row[1], row[0]))
     return rows
 
 
 if __name__ == "__main__":
-    # Try your functions here.
-    print(days_done(CHECKINS, "read"))
+    print("Momentum  /  Sample report for", TODAY)
+    for name, total, best, current, unit in report(RAW_LOG, GOALS, TODAY):
+        print(f"{name} | days done {total} | streak in {unit} | best {best} | current {current}")

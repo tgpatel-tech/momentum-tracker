@@ -60,6 +60,21 @@ class TrackerTests(unittest.TestCase):
         rows = report([], {"read": "daily", "gym": 3}, "2024-01-01")
         self.assertEqual(rows, [("gym", 0, 0, 0, "weeks"), ("read", 0, 0, 0, "days")])
 
+    def test_named_goal(self):
+        """A mixed-case goal must still match both a check-in and an undo."""
+        lines = ["1/3/2024, READ More", "1/1/2024, read more", "undo, Read More"]
+        goals = {"Read More": "daily"}
+        self.assertEqual(clean_log(lines, goals, "2024-01-03"),
+                         ([("2024-01-03", "Read More")], []))
+        self.assertEqual(report(lines, goals, "2024-01-03"),
+                         [("Read More", 1, 1, 1, "days")])
+
+    def test_missing_text(self):
+        """A missing entry cannot discard later valid lines or shift their numbers."""
+        lines = [None, "1/1/2024,read", "", "1/3/2024,read"]
+        result = clean_log(lines, {"read": "daily"}, "2024-01-03")
+        self.assertEqual(result, (read_dates("2024-01-01", "2024-01-03"), [1, 3]))
+
     def test_restart(self):
         """Reloading must preserve both a custom goal and typed order."""
         with TemporaryDirectory() as folder:
