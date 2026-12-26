@@ -1,35 +1,65 @@
 # Momentum
 
-A terminal habit tracker for daily resolutions and weekly goals. Built from the
-[Code2College starter](https://github.com/Code2College-Content/resolution-tracker-starter).
-See [the original assignment](ASSESSMENT.md) and [the walkthrough](WALKTHROUGH.md).
+A Python terminal tracker for New Year's resolutions. Compare daily streaks,
+see which dates used a freeze, and track weekly goals from Monday to Sunday.
 
-## Run with Python 3.9 or newer
+## Try it in 30 seconds
 
-```sh
-python app.py
-python check.py
-python -m unittest -v
+Run `python app.py --demo` with Python 3.9 or newer. The demo uses sample
+data and never opens your personal log. No extra packages are required.
+
+```text
+READ  /  daily  /  Days done 3
+  This week  [#......] 1/7   Open today
+  Streak in days   Current 3   Best 3
+
+READ   /   January 2027
+  Mo   Tu   We   Th   Fr   Sa   Su
+                      1+   2+   3F
+  4+   5?   6.   7.   8.   9.  10.
 ```
 
-The first command starts the app. The others run the official checks and 11 additional tests.
-No packages to install. The assessment entry point is **tracker.py**.
+Reading twice on January 2 counts as one day. Missing January 3 uses the
+month's freeze. Reading again on January 4 brings the streak to three.
+The calendar uses `+` for completed days, `F` for a freeze, `-` for a miss,
+`?` for today if still open, and `.` for future dates.
 
-## Try a month in under a minute
+## Track your own goals
 
-1. Choose **1** and enter **read** and **2024-02-26**. Repeat for **2024-02-29**.
-2. Choose **3**, **read**, then **2024-02**. Look for `26+  27F  28-  29+`.
-   The 27th used the freeze. Missing the 28th broke the streak.
-3. Choose **4** and **read** to undo the second entry. Repeat to undo the first.
-4. Choose **5** to add a resolution with a daily goal or a weekly target of 1–7.
-   A seven-day weekly target uses weeks and has no freeze.
-5. Press Enter at a date prompt to use today. Choose **2** to see current and
-   best streaks, plus this week's progress. Milestones mark 3, 7, 14 and 30 days or weeks.
+Run **`python app.py`**. The app starts with reading, gym and coding goals
+and an empty log. The menu uses your computer's local date.
 
-Changes are saved beside the app in ignored `progress.json`. Keep it private.
-Avoid running two copies at once. If loading fails, back up that file and
-check its contents before restarting. The app skips duplicate check-ins.
-The assessment parser keeps duplicates so undo removes exactly one entry.
+| Menu | What to do |
+| --- | --- |
+| 1. Check in | Pick a resolution by name. Press Enter for today or enter a past date. |
+| 2. Progress | Compare current and best streaks and see your weekly progress. |
+| 3. Calendar | Enter a month like `2027-01`, or press Enter for this month. |
+| 4. Undo | Remove the last entry you typed for the chosen resolution. |
+| 5. Add goal | Enter a name and choose `daily` or a target of 1–7 days per week. |
+| 6. Save and exit | Close the app. Changes are also saved after each edit. |
 
-The app starts with the three starter goals and an empty log. It uses the
-computer's local date. The checker uses fixed sample dates for reproducible tests.
+A daily goal has one freeze per month. Weekly goals count successful weeks
+and have no freezes, even if the target is seven. Milestones celebrate streaks
+of 3, 7, 14 and 30 days or weeks.
+
+After four full weeks, the coach suggests a target you reached in at least
+three of them. If two or more weeks were empty, it suggests starting with one
+day per week. It never changes your goals.
+
+The app saves beside the program in `progress.json`, which Git ignores.
+Keep this file private and run one copy of the app at a time. If it won't
+load, back it up and check its contents before restarting. The app prevents
+duplicate check-ins. The log parser preserves repeats so undo works on one
+entry at a time.
+
+## Assessment and tests
+
+| Command | Purpose |
+| --- | --- |
+| `python tracker.py` | Print the report for the starter's messy log. |
+| `python check.py` | Run the official checker for all five levels. |
+| `python -m unittest -v` | Run 18 extra tests with descriptions of each case. |
+
+The submission file is [tracker.py](tracker.py). All interactive features
+are in [app.py](app.py). See the [function walkthrough](WALKTHROUGH.md),
+[original assessment](ASSESSMENT.md) and [Code2College starter](https://github.com/Code2College-Content/resolution-tracker-starter).
