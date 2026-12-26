@@ -2,8 +2,8 @@
 # Write your program in this file. It's the one you turn in.
 # Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
 #
-# My plan:
-#
+# Plan: collect unique dates, count runs by day or week, then clean
+# typed entries before building the report. Keep repeats until after undo.
 
 from datetime import date, timedelta
 
@@ -11,9 +11,16 @@ from data import CHECKINS, GOALS, RAW_LOG, TODAY
 
 
 # -------- Level 1 --------
-# How many different days have a check in for this resolution.
+def checked_days(checkins, resolution):
+    days = set()
+    for stamp, name in checkins:
+        if name == resolution:
+            days.add(date.fromisoformat(stamp))
+    return days
+
+
 def days_done(checkins, resolution):
-    return None
+    return len(checked_days(checkins, resolution))
 
 
 # -------- Level 2 --------
