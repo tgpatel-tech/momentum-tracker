@@ -45,9 +45,30 @@ def daily_streaks(checkins, resolution, today):
 
 
 # -------- Level 3 --------
-# Same as Level 2, with one freeze per calendar month.
 def freeze_streaks(checkins, resolution, today):
-    return None
+    days = checked_days(checkins, resolution)
+    if not days:
+        return 0, 0
+
+    today = date.fromisoformat(today)
+    day = min(days)
+    frozen_month = None
+    longest = current = 0
+    while day < today:
+        month = (day.year, day.month)
+        if day in days:
+            current += 1
+            longest = max(longest, current)
+        elif month != frozen_month:
+            # Spend the freeze even if the streak is already zero.
+            frozen_month = month
+        else:
+            current = 0
+        day += timedelta(days=1)
+
+    if today in days:
+        current += 1
+    return max(longest, current), current
 
 
 # -------- Level 4 --------
