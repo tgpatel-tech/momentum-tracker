@@ -3,7 +3,7 @@
 import io
 import unittest
 from contextlib import redirect_stdout
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -84,6 +84,42 @@ class TrackerTests(unittest.TestCase):
             app.save(goals, lines, path)
             self.assertEqual(app.load(path), (goals, lines))
 
+    def test_invalid_save(self):
+        """A broken file should be left alone instead of resetting someone's log."""
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            broken = '{"goals": {"read": "daily"}, "lines": ["undo,read"]}'
+            path.write_text(broken, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                app.load(path)
+            self.assertEqual(path.read_text(encoding="utf-8"), broken)
+
+    def test_coach_ignores_current_week(self):
+        """Counts of 2, 2, 1 and 2 justify a target of two even on a quiet Monday."""
+        days = {date(2024, 1, day) for day in (1, 3, 8, 10, 15, 22, 24)}
+        start = date(2024, 1, 29)
+        tip = app.weekly_tip(days, start)
+        self.assertIn("2 days/week", tip)
+        self.assertIn("3 of 4", tip)
+        days.update(start + timedelta(days=i) for i in range(7))
+        self.assertEqual(app.weekly_tip(days, start), tip)
+
+    def test_coach_needs_history(self):
+        """Wait for four full weeks and avoid recommending a goal of zero."""
+        first = {date(2024, 1, 1)}
+        self.assertEqual(app.weekly_tip(first, date(2024, 1, 22)), "")
+        self.assertIn("1 day/week", app.weekly_tip(first, date(2024, 1, 29)))
+
+    def test_demo(self):
+        """The walkthrough must work even when there is no personal save."""
+        output = io.StringIO()
+        with patch("app.save") as save, patch("app.load") as load, redirect_stdout(output):
+            app.demo()
+        save.assert_not_called()
+        load.assert_not_called()
+        self.assertIn("1+   2+   3F", output.getvalue())
+        self.assertIn("Current 3   Best 3", output.getvalue())
+
     def test_calendar(self):
         """Calendar labels should distinguish frozen, missed and open days."""
         output = io.StringIO()
@@ -93,7 +129,7 @@ class TrackerTests(unittest.TestCase):
         self.assertIn("26+  27F  28-  29?", output.getvalue())
 
     def test_milestone(self):
-        """A second click on day three should not trigger another award."""
+        """Checking in again on day three should not trigger another award."""
         lines = ["1/1/2024,read", "1/2/2024,read"]
         output = io.StringIO()
         with patch("builtins.input", return_value=""), redirect_stdout(output):
@@ -101,3 +137,15 @@ class TrackerTests(unittest.TestCase):
                 app.update(lines, {"read": "daily"}, "2024-01-03", "read", False)
         self.assertEqual(output.getvalue().count("Milestone"), 1)
         self.assertEqual(len(lines), 3)
+
+    def test_terminal_save(self):
+        """A milestone on a Windows text terminal must not interrupt autosave."""
+        lines = ["1/1/2024,read", "1/2/2024,read"]
+        goals = {"read": "daily"}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            with io.TextIOWrapper(io.BytesIO(), encoding="cp1252") as output:
+                with redirect_stdout(output), patch("builtins.input", return_value=""):
+                    app.update(lines, goals, "2024-01-03", "read", False)
+                    app.save(goals, lines, path)
+            self.assertEqual(app.load(path)[1][-1], "2024-01-03, read")
