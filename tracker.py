@@ -102,14 +102,72 @@ def weekly_streaks(checkins, resolution, per_week, today):
 
 
 # -------- Level 5 --------
-# Turn the messy log into check ins. Returns (checkins, bad_lines).
+def parse_date(stamp):
+    if "/" in stamp:
+        month, day, year = stamp.split("/")
+        if not (1 <= len(month) <= 2 and 1 <= len(day) <= 2 and len(year) == 4):
+            raise ValueError("Expected M/D/YYYY")
+        if not (month + day + year).isdecimal():
+            raise ValueError("Expected numbers")
+        return date(int(year), int(month), int(day))
+
+    day = date.fromisoformat(stamp)
+    if day.isoformat() != stamp:
+        raise ValueError("Expected YYYY-MM-DD")
+    return day
+
+
 def clean_log(lines, goals, today):
-    return None
+    today = date.fromisoformat(today)
+    checkins = []
+    bad_lines = []
+    for number, line in enumerate(lines, start=1):
+        parts = line.lower().split(",")
+        if len(parts) != 2:
+            bad_lines.append(number)
+            continue
+        stamp, name = parts[0].strip(), parts[1].strip()
+        if name not in goals:
+            bad_lines.append(number)
+            continue
+
+        if stamp == "undo":
+            # Search backwards in typing order, even for backdated entries.
+            for index in range(len(checkins) - 1, -1, -1):
+                if checkins[index][1] == name:
+                    checkins.pop(index)
+                    break
+            else:
+                bad_lines.append(number)
+            continue
+
+        try:
+            day = parse_date(stamp)
+        except ValueError:
+            bad_lines.append(number)
+            continue
+        if day > today:
+            bad_lines.append(number)
+        else:
+            checkins.append((day.isoformat(), name))
+    return checkins, bad_lines
 
 
-# One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
-    return None
+    checkins, _ = clean_log(lines, goals, today)
+    rows = []
+    for name, goal in goals.items():
+        days = days_done(checkins, name)
+        if goal == "daily":
+            longest, current = freeze_streaks(checkins, name, today)
+            unit = "days"
+        else:
+            longest, current = weekly_streaks(checkins, name, goal, today)
+            unit = "weeks"
+        rows.append((name, days, longest, current, unit))
+
+    rows.sort(key=lambda row: (-row[1], row[0]))
+    return rows
 
 
 if __name__ == "__main__":
