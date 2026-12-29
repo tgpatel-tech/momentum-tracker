@@ -1,6 +1,6 @@
 # How Momentum counts a streak
 
-Open [tracker.py](tracker.py) beside this guide. Try predicting each result
+Open [tracker.py](../tracker.py) beside this guide. Try predicting each result
 before you run it. Use `python app.py --demo` to see the example without
 changing your own log.
 
